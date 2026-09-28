@@ -5,7 +5,29 @@
 #ifndef __XE_PT_WALK__
 #define __XE_PT_WALK__
 
+#ifdef __linux__
 #include <linux/pagewalk.h>
+#elif defined(__FreeBSD__)
+/*
+ * for FreeBSD drm-kmod
+ * Page walking is not implemented in linuxkpi.
+ * However, since the xe driver utilizes only the following enum
+ * definitions and does not use the page-walking functions themselves
+ *½only the enum definitions have been added.
+ */
+/*
+ * Action for pud_entry / pmd_entry callbacks.
+ * ACTION_SUBTREE is the default
+ */
+enum page_walk_action {
+	/* Descend to next level, splitting huge pages if needed and possible */
+	ACTION_SUBTREE = 0,
+	/* Continue to next entry at this level (ignoring any subtree) */
+	ACTION_CONTINUE = 1,
+	/* Call again for this entry */
+	ACTION_AGAIN = 2
+};
+#endif
 #include <linux/types.h>
 
 /**
