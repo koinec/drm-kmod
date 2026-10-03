@@ -6,7 +6,9 @@
 #ifndef _XE_ENGINE_REGS_H_
 #define _XE_ENGINE_REGS_H_
 
+#ifdef __linux__
 #include <asm/page.h>
+#endif
 
 #include "regs/xe_reg_defs.h"
 
