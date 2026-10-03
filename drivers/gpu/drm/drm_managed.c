@@ -19,10 +19,10 @@ struct drmm_node {
 };
 
 void *
-drmm_kzalloc(struct drm_device *dev, size_t size, int flags)
+drmm_kmalloc(struct drm_device *dev, size_t size, int flags)
 {
 	void *p;
-	struct drmm_node *node = malloc(sizeof(*node), DRM_MEM_MANAGED, flags | M_ZERO);
+	struct drmm_node *node = malloc(sizeof(*node), DRM_MEM_MANAGED, flags);
 	if (node == NULL)
 		return NULL;
 	p = kzalloc(size, flags);
@@ -37,6 +37,12 @@ drmm_kzalloc(struct drm_device *dev, size_t size, int flags)
 	list_add(&node->list, &dev->managed.resources);
 	spin_unlock(&dev->managed.lock);
 	return p;
+}
+
+void *
+drmm_kzalloc(struct drm_device *dev, size_t size, int flags)
+{
+	return drmm_kmalloc(dev, size, flags | M_ZERO);
 }
 
 void *
