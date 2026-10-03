@@ -25,6 +25,7 @@ MODULE_IMPORT_NS("DMA_BUF");
 static int xe_dma_buf_attach(struct dma_buf *dmabuf,
 			     struct dma_buf_attachment *attach)
 {
+#ifdef __linux__
 	struct drm_gem_object *obj = attach->dmabuf->priv;
 
 	if (attach->peer2peer &&
@@ -35,6 +36,7 @@ static int xe_dma_buf_attach(struct dma_buf *dmabuf,
 		return -EOPNOTSUPP;
 
 	xe_pm_runtime_get(to_xe_device(obj->dev));
+#endif
 	return 0;
 }
 
