@@ -312,7 +312,11 @@ struct xe_device *xe_device_create(struct pci_dev *pdev,
 		return xe;
 
 	err = ttm_device_init(&xe->ttm, &xe_ttm_funcs, xe->drm.dev,
+#ifdef __linux__
 			      xe->drm.anon_inode->i_mapping,
+#elif defined(__FreeBSD__)
+			      NULL, /* Dummy on BSD */
+#endif
 			      xe->drm.vma_offset_manager, false, false);
 	if (WARN_ON(err))
 		goto err;
