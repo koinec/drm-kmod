@@ -93,7 +93,11 @@ static int xe_file_open(struct drm_device *dev, struct drm_file *file)
 	file->driver_priv = xef;
 	kref_init(&xef->refcount);
 
+#ifdef __linux__
 	task = get_pid_task(rcu_access_pointer(file->pid), PIDTYPE_PID);
+#elif defined(__FreeBSD__)
+	task = get_pid_task(file->pid, PIDTYPE_PID);
+#endif
 	if (task) {
 		xef->process_name = kstrdup(task->comm, GFP_KERNEL);
 		xef->pid = task->pid;
