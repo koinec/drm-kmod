@@ -30,8 +30,13 @@
 
 static void print_usage(FILE *f)
 {
+#ifdef __linux__
 	fprintf(f, "usage: %s <input-rule-file> <generated-c-source-file> <generated-c-header-file>\n",
 		program_invocation_short_name);
+#elif defined(__FreeBSD__)
+	fprintf(f, "usage: %s <input-rule-file> <generated-c-source-file> <generated-c-header-file>\n",
+		"xe_gen_wa_oob" );
+#endif
 }
 
 static void print_parse_error(const char *err_msg, const char *line,
