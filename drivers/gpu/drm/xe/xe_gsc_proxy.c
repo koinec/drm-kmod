@@ -362,6 +362,7 @@ void xe_gsc_proxy_irq_handler(struct xe_gsc *gsc, u32 iir)
 	queue_work(gsc->wq, &gsc->work);
 }
 
+#ifdef __linux__
 static int xe_gsc_proxy_component_bind(struct device *xe_kdev,
 				       struct device *mei_kdev, void *data)
 {
@@ -395,6 +396,7 @@ static const struct component_ops xe_gsc_proxy_component_ops = {
 	.bind   = xe_gsc_proxy_component_bind,
 	.unbind = xe_gsc_proxy_component_unbind,
 };
+#endif
 
 static int proxy_channel_alloc(struct xe_gsc *gsc)
 {
@@ -434,7 +436,9 @@ int xe_gsc_proxy_init(struct xe_gsc *gsc)
 	int err;
 	struct xe_gt *gt = gsc_to_gt(gsc);
 	struct xe_tile *tile = gt_to_tile(gt);
+#ifdef __linux__
 	struct xe_device *xe = tile_to_xe(tile);
+#endif
 
 	mutex_init(&gsc->proxy.mutex);
 
@@ -453,8 +457,12 @@ int xe_gsc_proxy_init(struct xe_gsc *gsc)
 	if (err)
 		return err;
 
+#ifdef __linux__
 	err = component_add_typed(xe->drm.dev, &xe_gsc_proxy_component_ops,
 				  I915_COMPONENT_GSC_PROXY);
+#elif defined(__FreeBSD__)
+	err = -ENOTSUP;
+#endif
 	if (err < 0) {
 		xe_gt_err(gt, "Failed to add GSC_PROXY component (%pe)\n", ERR_PTR(err));
 		return err;
@@ -494,7 +502,9 @@ void xe_gsc_proxy_remove(struct xe_gsc *gsc)
 
 	xe_gsc_wait_for_worker_completion(gsc);
 
+#ifdef __linux__
 	component_del(xe->drm.dev, &xe_gsc_proxy_component_ops);
+#endif
 	gsc->proxy.component_added = false;
 }
 
