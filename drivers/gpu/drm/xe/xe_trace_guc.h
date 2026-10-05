@@ -9,6 +9,7 @@
 #if !defined(_XE_TRACE_GUC_H_) || defined(TRACE_HEADER_MULTI_READ)
 #define _XE_TRACE_GUC_H_
 
+#ifdef __linux__
 #include <linux/tracepoint.h>
 #include <linux/types.h>
 
@@ -100,6 +101,9 @@ DEFINE_EVENT_PRINT(xe_guc_ctb, xe_guc_ctb_g2h,
 
 );
 
+#else
+#include "xe_trace_guc_freebsd.h"
+#endif
 #endif
 
 /* This part must be outside protection */
