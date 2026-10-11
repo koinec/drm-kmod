@@ -17,6 +17,11 @@
 #include "xe_observation.h"
 #include "xe_sched_job.h"
 
+#ifdef __FreeBSD__
+SYSCTL_NODE(_hw, OID_AUTO, xe, CTLFLAG_RW | CTLFLAG_MPSAFE, 0,
+	DRIVER_DESC "Intel(R) Xe kms driver");
+#endif
+
 struct xe_modparam xe_modparam = {
 	.probe_display = true,
 	.guc_log_level = 3,
@@ -37,6 +42,7 @@ MODULE_PARM_DESC(vram_bar_size, "Set the vram bar size(in MiB)");
 module_param_named(guc_log_level, xe_modparam.guc_log_level, int, 0600);
 MODULE_PARM_DESC(guc_log_level, "GuC firmware logging level (0=disable, 1..5=enable with verbosity min..max)");
 
+#ifdef __linux__
 module_param_named_unsafe(guc_firmware_path, xe_modparam.guc_firmware_path, charp, 0400);
 MODULE_PARM_DESC(guc_firmware_path,
 		 "GuC firmware path to use instead of the default one");
@@ -52,17 +58,18 @@ MODULE_PARM_DESC(gsc_firmware_path,
 module_param_named_unsafe(force_probe, xe_modparam.force_probe, charp, 0400);
 MODULE_PARM_DESC(force_probe,
 		 "Force probe options for specified devices. See CONFIG_DRM_XE_FORCE_PROBE for details.");
+#endif
 
 #ifdef CONFIG_PCI_IOV
 module_param_named(max_vfs, xe_modparam.max_vfs, uint, 0400);
 MODULE_PARM_DESC(max_vfs,
 		 "Limit number of Virtual Functions (VFs) that could be managed. "
 		 "(0 = no VFs [default]; N = allow up to N VFs)");
-#endif
 
 module_param_named_unsafe(wedged_mode, xe_modparam.wedged_mode, int, 0600);
 MODULE_PARM_DESC(wedged_mode,
 		 "Module's default policy for the wedged mode - 0=never, 1=upon-critical-errors[default], 2=upon-any-hang");
+#endif
 
 static int xe_check_nomodeset(void)
 {
