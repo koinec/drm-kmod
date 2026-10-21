@@ -399,7 +399,11 @@ static const struct pci_device_id pciidlist[] = {
 	INTEL_PTL_IDS(INTEL_VGA_DEVICE, &ptl_desc),
 	{ }
 };
+#ifdef __linux__
 MODULE_DEVICE_TABLE(pci, pciidlist);
+#elif defined(__FreeBSD__)
+LKPI_PNP_INFO(pci, xe, pciidlist);
+#endif
 
 /* is device_id present in comma separated list of ids */
 static bool device_id_in_list(u16 device_id, const char *devices, bool negative)
@@ -1034,12 +1038,18 @@ static const struct dev_pm_ops xe_pm_ops = {
 #endif
 
 static struct pci_driver xe_pci_driver = {
+#ifdef __linux__
 	.name = DRIVER_NAME,
+#elif defined(__FreeBSD__)
+	.name = "drmn", /* LinuxKPI expects this name to enable drm support */
+#endif
 	.id_table = pciidlist,
 	.probe = xe_pci_probe,
 	.remove = xe_pci_remove,
 	.shutdown = xe_pci_shutdown,
+#ifdef __linux__
 	.sriov_configure = xe_pci_sriov_configure,
+#endif
 #ifdef CONFIG_PM_SLEEP
 	.driver.pm = &xe_pm_ops,
 #endif
