@@ -8,6 +8,9 @@
 #ifdef __linux__
 #include <linux/pagewalk.h>
 #elif defined(__FreeBSD__)
+#include <linux/kernel.h>
+#include <linux/math.h>
+#include <linux/minmax.h>
 /*
  * for FreeBSD drm-kmod
  * Page walking is not implemented in linuxkpi.
