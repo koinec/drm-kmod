@@ -10,6 +10,10 @@
 #include <drm/ttm/ttm_placement.h>
 #include <drm/ttm/ttm_range_manager.h>
 
+#if defined(__FreeBSD__)
+#include <linux/ioport.h>
+#endif
+
 #include <generated/xe_wa_oob.h>
 
 #include "regs/xe_bars.h"
