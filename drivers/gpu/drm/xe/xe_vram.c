@@ -23,6 +23,7 @@
 
 #define BAR_SIZE_SHIFT 20
 
+#ifdef __linux__
 static void
 _resize_bar(struct xe_device *xe, int resno, resource_size_t size)
 {
@@ -42,7 +43,9 @@ _resize_bar(struct xe_device *xe, int resno, resource_size_t size)
 
 	drm_info(&xe->drm, "BAR%d resized to %dM\n", resno, 1 << bar_size);
 }
+#endif
 
+#ifdef __linux__
 /*
  * if force_vram_bar_size is set, attempt to set to the requested size
  * else set to maximum possible size
@@ -118,14 +121,17 @@ static void resize_vram_bar(struct xe_device *xe)
 	pci_assign_unassigned_bus_resources(pdev->bus);
 	pci_write_config_dword(pdev, PCI_COMMAND, pci_cmd);
 }
+#endif
 
 static bool resource_is_valid(struct pci_dev *pdev, int bar)
 {
 	if (!pci_resource_flags(pdev, bar))
 		return false;
 
+#ifdef __linux__
 	if (pci_resource_flags(pdev, bar) & IORESOURCE_UNSET)
 		return false;
+#endif
 
 	if (!pci_resource_len(pdev, bar))
 		return false;
@@ -142,7 +148,9 @@ static int determine_lmem_bar_size(struct xe_device *xe)
 		return -ENXIO;
 	}
 
+#ifdef __linux__
 	resize_vram_bar(xe);
+#endif
 
 	xe->mem.vram.io_start = pci_resource_start(pdev, LMEM_BAR);
 	xe->mem.vram.io_size = pci_resource_len(pdev, LMEM_BAR);
