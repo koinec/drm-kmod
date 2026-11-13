@@ -1226,7 +1226,9 @@ static int vma_check_userptr(struct xe_vm *vm, struct xe_vma *vma,
 			     struct xe_vm_pgtable_update_ops *pt_update)
 {
 	struct xe_userptr_vma *uvma;
+#ifdef __linux__
 	unsigned long notifier_seq;
+#endif
 
 	lockdep_assert_held_read(&vm->userptr.notifier_lock);
 
@@ -1237,11 +1239,13 @@ static int vma_check_userptr(struct xe_vm *vm, struct xe_vma *vma,
 	if (xe_pt_userptr_inject_eagain(uvma))
 		xe_vma_userptr_force_invalidate(uvma);
 
+#ifdef __linux__
 	notifier_seq = uvma->userptr.notifier_seq;
 
 	if (!mmu_interval_read_retry(&uvma->userptr.notifier,
 				     notifier_seq))
 		return 0;
+#endif
 
 	if (xe_vm_in_fault_mode(vm))
 		return -EAGAIN;
@@ -1725,8 +1729,10 @@ static int unbind_op_prepare(struct xe_tile *tile,
 	 * Wait for invalidation to complete. Can corrupt internal page table
 	 * state if an invalidation is running while preparing an unbind.
 	 */
+#ifdef __linux__
 	if (xe_vma_is_userptr(vma) && xe_vm_in_fault_mode(xe_vma_vm(vma)))
 		mmu_interval_read_begin(&to_userptr_vma(vma)->userptr.notifier);
+#endif
 
 	pt_op->vma = vma;
 	pt_op->bind = false;

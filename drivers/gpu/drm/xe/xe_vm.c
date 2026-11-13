@@ -56,13 +56,18 @@ static struct drm_gem_object *xe_vm_obj(struct xe_vm *vm)
  *
  * Return: 0 if userptr vma is valid, -EAGAIN otherwise; repin recommended.
  */
+#ifdef __linux__
 int xe_vma_userptr_check_repin(struct xe_userptr_vma *uvma)
 {
 	return mmu_interval_check_retry(&uvma->userptr.notifier,
 					uvma->userptr.notifier_seq) ?
 		-EAGAIN : 0;
 }
+#else
+int xe_vma_userptr_check_repin(struct xe_userptr_vma *uvma) { return (0); }
+#endif
 
+#ifdef __linux__
 int xe_vma_userptr_pin_pages(struct xe_userptr_vma *uvma)
 {
 	struct xe_vma *vma = &uvma->vma;
@@ -74,6 +79,9 @@ int xe_vma_userptr_pin_pages(struct xe_userptr_vma *uvma)
 
 	return xe_hmm_userptr_populate_range(uvma, false);
 }
+#else
+int xe_vma_userptr_pin_pages(struct xe_userptr_vma *uvma) { return (0); }
+#endif
 
 static bool preempt_fences_waiting(struct xe_vm *vm)
 {
@@ -306,6 +314,7 @@ void xe_vm_remove_compute_exec_queue(struct xe_vm *vm, struct xe_exec_queue *q)
  *
  * Return: 0 if there are no userptrs needing repinning, -EAGAIN if there are.
  */
+#ifdef __linux__
 int __xe_vm_userptr_needs_repin(struct xe_vm *vm)
 {
 	lockdep_assert_held_read(&vm->userptr.notifier_lock);
@@ -313,6 +322,9 @@ int __xe_vm_userptr_needs_repin(struct xe_vm *vm)
 	return (list_empty(&vm->userptr.repin_list) &&
 		list_empty(&vm->userptr.invalidated)) ? 0 : -EAGAIN;
 }
+#else
+int __xe_vm_userptr_needs_repin(struct xe_vm *vm) { return (0); }
+#endif
 
 #define XE_VM_REBIND_RETRY_TIMEOUT_MS 1000
 
@@ -579,6 +591,7 @@ out_unlock_outer:
 	trace_xe_vm_rebind_worker_exit(vm);
 }
 
+#ifdef __linux__
 static void __vma_userptr_invalidate(struct xe_vm *vm, struct xe_userptr_vma *uvma)
 {
 	struct xe_userptr *userptr = &uvma->userptr;
@@ -623,7 +636,9 @@ static void __vma_userptr_invalidate(struct xe_vm *vm, struct xe_userptr_vma *uv
 
 	xe_hmm_userptr_unmap(uvma);
 }
+#endif
 
+#ifdef __linux__
 static bool vma_userptr_invalidate(struct mmu_interval_notifier *mni,
 				   const struct mmu_notifier_range *range,
 				   unsigned long cur_seq)
@@ -655,6 +670,7 @@ static bool vma_userptr_invalidate(struct mmu_interval_notifier *mni,
 static const struct mmu_interval_notifier_ops vma_userptr_notifier_ops = {
 	.invalidate = vma_userptr_invalidate,
 };
+#endif
 
 #if IS_ENABLED(CONFIG_DRM_XE_USERPTR_INVAL_INJECT)
 /**
@@ -684,6 +700,7 @@ void xe_vma_userptr_force_invalidate(struct xe_userptr_vma *uvma)
 }
 #endif
 
+#ifdef __linux__
 int xe_vm_userptr_pin(struct xe_vm *vm)
 {
 	struct xe_userptr_vma *uvma, *next;
@@ -757,6 +774,9 @@ int xe_vm_userptr_pin(struct xe_vm *vm)
 	}
 	return err;
 }
+#else
+int xe_vm_userptr_pin(struct xe_vm *vm) { return (0); }
+#endif
 
 /**
  * xe_vm_userptr_check_repin() - Check whether the VM might have userptrs
@@ -769,11 +789,15 @@ int xe_vm_userptr_pin(struct xe_vm *vm)
  * Return: 0 if there are no indications of userptrs needing repinning,
  * -EAGAIN if there are.
  */
+#ifdef __linux__
 int xe_vm_userptr_check_repin(struct xe_vm *vm)
 {
 	return (list_empty_careful(&vm->userptr.repin_list) &&
 		list_empty_careful(&vm->userptr.invalidated)) ? 0 : -EAGAIN;
 }
+#else
+int xe_vm_userptr_check_repin(struct xe_vm *vm) { return (0); }
+#endif
 
 static int xe_vma_ops_alloc(struct xe_vma_ops *vops, bool array_of_binds)
 {
@@ -1034,6 +1058,7 @@ static struct xe_vma *xe_vma_create(struct xe_vm *vm,
 		drm_gpuvm_bo_put(vm_bo);
 	} else /* userptr or null */ {
 		if (!is_null) {
+#ifdef __linux__
 			struct xe_userptr *userptr = &to_userptr_vma(vma)->userptr;
 			u64 size = end - start + 1;
 			int err;
@@ -1053,6 +1078,9 @@ static struct xe_vma *xe_vma_create(struct xe_vm *vm,
 			}
 
 			userptr->notifier_seq = LONG_MAX;
+#else
+			return ERR_PTR(-ENOMEM);
+#endif
 		}
 
 		xe_vm_get(vm);
@@ -1071,6 +1099,7 @@ static void xe_vma_destroy_late(struct xe_vma *vma)
 	}
 
 	if (xe_vma_is_userptr(vma)) {
+#ifdef __linux__
 		struct xe_userptr_vma *uvma = to_userptr_vma(vma);
 		struct xe_userptr *userptr = &uvma->userptr;
 
@@ -1085,6 +1114,7 @@ static void xe_vma_destroy_late(struct xe_vma *vma)
 		mmu_interval_notifier_remove(&userptr->notifier);
 		mutex_destroy(&userptr->unmap_mutex);
 		xe_vm_put(vm);
+#endif
 	} else if (xe_vma_is_null(vma)) {
 		xe_vm_put(vm);
 	} else {

@@ -155,10 +155,14 @@ static inline bool xe_vma_has_no_bo(struct xe_vma *vma)
 	return !xe_vma_bo(vma);
 }
 
+#ifdef __linux__
 static inline bool xe_vma_is_userptr(struct xe_vma *vma)
 {
 	return xe_vma_has_no_bo(vma) && !xe_vma_is_null(vma);
 }
+#else
+static inline bool xe_vma_is_userptr(struct xe_vma *vma) { return (0); }
+#endif
 
 /**
  * to_userptr_vma() - Return a pointer to an embedding userptr vma
