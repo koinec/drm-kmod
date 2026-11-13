@@ -4,7 +4,9 @@
  */
 
 #include <linux/errno.h>
+#ifdef __linux__
 #include <linux/sysctl.h>
+#endif
 
 #include <uapi/drm/xe_drm.h>
 
@@ -12,7 +14,9 @@
 #include "xe_observation.h"
 
 u32 xe_observation_paranoid = true;
+#ifdef __linux__
 static struct ctl_table_header *sysctl_header;
+#endif
 
 static int xe_oa_ioctl(struct drm_device *dev, struct drm_xe_observation_param *arg,
 		       struct drm_file *file)
@@ -56,6 +60,7 @@ int xe_observation_ioctl(struct drm_device *dev, void *data, struct drm_file *fi
 	}
 }
 
+#ifdef __linux__
 static const struct ctl_table observation_ctl_table[] = {
 	{
 	 .procname = "observation_paranoid",
@@ -67,6 +72,7 @@ static const struct ctl_table observation_ctl_table[] = {
 	 .extra2 = SYSCTL_ONE,
 	 },
 };
+#endif
 
 /**
  * xe_observation_sysctl_register - Register xe_observation_paranoid sysctl
@@ -79,7 +85,9 @@ static const struct ctl_table observation_ctl_table[] = {
  */
 int xe_observation_sysctl_register(void)
 {
+#ifdef __linux__
 	sysctl_header = register_sysctl("dev/xe", observation_ctl_table);
+#endif
 	return 0;
 }
 
@@ -88,5 +96,7 @@ int xe_observation_sysctl_register(void)
  */
 void xe_observation_sysctl_unregister(void)
 {
+#ifdef __linux__
 	unregister_sysctl_table(sysctl_header);
+#endif
 }
