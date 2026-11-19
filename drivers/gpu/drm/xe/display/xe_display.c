@@ -7,6 +7,9 @@
 #include "regs/xe_irq_regs.h"
 
 #include <linux/fb.h>
+#ifdef __FreeBSD__
+#include <linux/acpi.h>
+#endif
 
 #include <drm/drm_drv.h>
 #include <drm/drm_managed.h>
