@@ -30,6 +30,15 @@
 #include "xe_ttm_vram_mgr.h"
 #include "xe_wa.h"
 
+#ifdef __FreeBSD__
+/*
+ * intel_graphics_stolen_* are defined in sys/dev/pci/pcivar.h
+ * and set at early boot from machdep.c. Copy over the values
+ * here to a Linux resource struct.
+ */
+struct resource intel_graphics_stolen_res;
+#endif
+
 struct xe_ttm_stolen_mgr {
 	struct xe_ttm_vram_mgr base;
 
